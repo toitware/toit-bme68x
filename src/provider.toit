@@ -34,7 +34,8 @@ class Sensor_
       sensor_.on
       is-exception = false
     finally:
-      if is-exception: close
+      // Keep the original exception.
+      if is-exception: catch: close
 
   temperature-read -> float?:
     return sensor_.read-temperature
@@ -46,21 +47,23 @@ class Sensor_
     return sensor_.read-pressure
 
   close -> none:
-    if sensor_:
-      sensor_.off
+    try:
+      // Throws if the sensor doesn't respond anymore.
+      if sensor_: sensor_.off
+    finally:
       sensor_ = null
-    if device_:
-      device_.close
-      device_ = null
-    if i2c_:
-      i2c_.close
-      i2c_ = null
-    if scl_:
-      scl_.close
-      scl_ = null
-    if sda_:
-      sda_.close
-      sda_ = null
+      if device_:
+        device_.close
+        device_ = null
+      if i2c_:
+        i2c_.close
+        i2c_ = null
+      if scl_:
+        scl_.close
+        scl_ = null
+      if sda_:
+        sda_.close
+        sda_ = null
 
 /**
 Installs the BME68x sensor.

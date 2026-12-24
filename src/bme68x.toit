@@ -232,14 +232,21 @@ class Bme68x:
       if variant != 0 and variant != 1: throw "Unknown BME68x variant"
       variant_ = variant
 
-    calibration_ = read-calibration_
+    is-configured := false
+    try:
+      calibration_ = read-calibration_
 
-    // Do a default configuration.
-    this.iir-filter-size = iir-filter-size
-    this.humidity-oversampling = humidity-oversampling
-    this.temperature-oversampling = temperature-oversampling
-    this.pressure-oversampling = pressure-oversampling
-    set-gas-heater --degrees=gas-degrees --ms=gas-ms
+      // Do a default configuration.
+      this.iir-filter-size = iir-filter-size
+      this.humidity-oversampling = humidity-oversampling
+      this.temperature-oversampling = temperature-oversampling
+      this.pressure-oversampling = pressure-oversampling
+      set-gas-heater --degrees=gas-degrees --ms=gas-ms
+      is-configured = true
+    finally:
+      // Allow to try again.
+      if not is-configured: variant_ = -1
+
     // Sleep to give the gas heater time to reach the set-point.
     if gas-degrees != 0 and gas-ms != 0: sleep --ms=500
 
@@ -417,7 +424,7 @@ class Bme68x:
     var3 := par-h6 / 16384.0
     var4 := par-h7 / 2097152.0
     hum-comp := var2 + ((var3 + (var4 * temp-comp)) * var2 * var2)
-    return hum-comp
+    return max 0.0 (min 100.0 hum-comp)
 
   /**
   Reads the gas resistance and returns it in Ohms.
@@ -825,7 +832,7 @@ class Bme68x:
     calibration.par-p7  = registers_.read-i8      PAR-P7-REGISTER_
     calibration.par-p8  = registers_.read-i16-le  PAR-P8-REGISTER_
     calibration.par-p9  = registers_.read-i16-le  PAR-P9-REGISTER_
-    calibration.par-p10 = registers_.read-i8      PAR-P10-REGISTER_
+    calibration.par-p10 = registers_.read-u8      PAR-P10-REGISTER_
 
     // Read humidity calibration.
     par-h1 := (registers_.read-u8  PAR-H1-MSB-REGISTER_) << 4
@@ -837,7 +844,7 @@ class Bme68x:
     calibration.par-h3 = registers_.read-i8 PAR-H3-REGISTER_
     calibration.par-h4 = registers_.read-i8 PAR-H4-REGISTER_
     calibration.par-h5 = registers_.read-i8 PAR-H5-REGISTER_
-    calibration.par-h6 = registers_.read-i8 PAR-H6-REGISTER_
+    calibration.par-h6 = registers_.read-u8 PAR-H6-REGISTER_
     calibration.par-h7 = registers_.read-i8 PAR-H7-REGISTER_
 
     // Read gas calibration.
